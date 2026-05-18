@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Texas Study Guide</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #1a1410 0%, #2d2623 100%);
+            color: #2d2623;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: #f5f1ed;
+        }
+
+        header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            border: 2px solid #d4a574;
+            background: transparent;
+            color: #f5f1ed;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-family: 'Georgia', serif;
+        }
+
+        .nav-btn:hover {
+            background: #d4a574;
+            color: white;
+        }
+
+        .nav-btn.active {
+            background: #d4a574;
+            color: white;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* Flashcard */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            height: 300px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            font-size: 1.3em;
+            line-height: 1.6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #d4a574 0%, #e8b44d 100%);
+            color: white;
+            font-weight: 700;
+        }
+
+        .card-back {
+            background: #fff9f3;
+            color: #2d2623;
+            border: 3px solid #d4a574;
+            transform: rotateY(180deg);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #d4a574;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #e8b44d;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #6b9d6f;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #7cab7d;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #f5f1ed;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        /* Quiz */
+        .quiz-q {
+            background: #fff9f3;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 5px solid #d4a574;
+        }
+
+        .quiz-q h3 {
+            margin-bottom: 15px;
+            color: #2d2623;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            background: white;
+            transition: all 0.3s;
+            font-family: 'Georgia', serif;
+        }
+
+        .option:hover {
+            border-color: #d4a574;
+            background: rgba(212, 165, 116, 0.1);
+        }
+
+        .option.selected {
+            border-color: #d4a574;
+            background: rgba(212, 165, 116, 0.2);
+        }
+
+        .score-box {
+            background: #fff9f3;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .score {
+            font-size: 3em;
+            color: #d4a574;
+            font-weight: 700;
+            margin: 20px 0;
+        }
+
+        /* Map */
+        #map {
+            width: 100%;
+            height: 600px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            margin-bottom: 20px;
+        }
+
+        .legend {
+            background: #fff9f3;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #d4a574;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 12px;
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐄 TEXAS STUDY GUIDE 🌾</h1>
+            <p>Cattle, Cotton, and Railroads</p>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="showSection('flashcards')">📇 Flashcards</button>
+            <button class="nav-btn" onclick="showSection('quiz')">📝 Quiz</button>
+            <button class="nav-btn" onclick="showSection('map')">🗺️ Map</button>
+        </div>
+
+        <!-- FLASHCARDS -->
+        <div id="flashcards" class="section active">
+            <div class="progress-text" id="progress">Card 1 of 30</div>
+            <div class="flashcard-wrapper">
+                <div class="flashcard" id="card" onclick="flipCard()">
+                    <div class="card-face card-front" id="cardFront"></div>
+                    <div class="card-face card-back" id="cardBack"></div>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-primary" onclick="prevCard()">← Previous</button>
+                <button class="btn btn-primary" onclick="nextCard()">Next →</button>
+                <button class="btn btn-primary" onclick="shuffleCards()">🔀 Shuffle</button>
+            </div>
+        </div>
+
+        <!-- QUIZ -->
+        <div id="quiz" class="section">
+            <div id="quizContent"></div>
+            <div id="quizResults" style="display:none;"></div>
+        </div>
+
+        <!-- MAP -->
+        <div id="map-section" class="section">
+            <div id="map"></div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #8B4513;"></div>
+                    <strong>Cattle Trails</strong> - Routes for cattle drives
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d4a574;"></div>
+                    <strong>Ranches</strong> - Early Spanish settlements
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #c44536;"></div>
+                    <strong>Railroads</strong> - T&P Railroad line
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4169E1;"></div>
+                    <strong>Rivers</strong> - Water sources
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2b9d34;"></div>
+                    <strong>Towns</strong> - Key locations
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ALL FLASHCARDS FROM STUDY GUIDE (30 total)
+        const allCards = [
+            { q: "Who invented barbed wire?", a: "Joseph Glidden invented the barbed wire that became widely used because it was cheap and could be mass-produced" },
+            { q: "Why was barbed wire important in West Texas?", a: "West Texas has almost no trees, making wooden fences impossible. Barbed wire was cheap and could be mass-produced, allowing farmers and ranchers to fence off their land" },
+            { q: "What problem did barbed wire cause?", a: "Cowboys couldn't drive cattle herds through fenced land anymore, causing Range Wars where cowboys cut fences and ranchers hired guards to shoot fence-cutters" },
+            { q: "What laws did Governor John Ireland pass?", a: "1) Cutting fences became illegal, 2) Fence owners must put a gate every 3 miles, 3) You can't fence land or water you don't own. Texas Rangers enforced these laws" },
+            { q: "Which direction did cattle trails run?", a: "South to North - they started in South Texas with wild longhorns and ended in Kansas railroad towns where cattle could be shipped north" },
+            { q: "Why were cattle worth more up north?", a: "Cattle were worthless in Texas (too many available), but in northern cities like Chicago and New York they were rare and valuable - selling for up to $80 per cow" },
+            { q: "What makes a longhorn suited for cattle drives?", a: "Long legs for walking far distances, sharp horns for fighting predators, and toughness - they can eat almost anything and need little water" },
+            { q: "What are Mavericks?", a: "Wild, unbranded longhorns that were a mix of Spanish and English cattle breeds running free in Texas" },
+            { q: "What is Texas Fever?", a: "A tick-borne disease that spread among cattle during drives and killed many animals" },
+            { q: "Name the 5 positions on a cattle drive and their pay", a: "Waddies/Cowboys (12-18 years, $25-40/month at drag position eating dust), Wranglers ($50, care for horses), Cookie ($75, cook), Ramrod ($75, second command), Trail Boss ($100+, the boss)" },
+            { q: "What was the Goodnight-Loving Trail?", a: "A cattle trail made by two partners that ran westward from South Texas to places with soldiers and miners" },
+            { q: "Who started ranching in Texas?", a: "Spanish settlers in the 1500s-1700s set up ranches near rivers like the Guadalupe, San Antonio, and Rio Grande for water and grass" },
+            { q: "What's the difference between Spanish and American cattle brands?", a: "Spanish brands were fancy with complicated swirls (called 'Dog Irons' or 'Quien Sabes' meaning 'who knows'). Americans made simpler letter and number brands" },
+            { q: "What is branding?", a: "Marking cattle with hot irons to track ownership - still required today" },
+            { q: "What was the Big Die-Up?", a: "The 1886-87 blizzard that froze cattle because barbed wire fences prevented them from escaping south. Many ranchers went broke" },
+            { q: "Name 4 things that closed the frontier", a: "1) Barbed wire, 2) Sheep and goat ranching in West Texas, 3) Big Die-Up blizzard, 4) Railroads spreading everywhere" },
+            { q: "What was the Texas & Pacific Railroad?", a: "The first big railroad (opened 1881) running from San Antonio to El Paso. It put cowboys out of jobs and changed transportation forever" },
+            { q: "Why did the Panhandle get railroads last?", a: "The Panhandle (northwest corner) was the last area to get railroads because Indian wars were happening there" },
+            { q: "What were railroad junctions important for?", a: "Where railroad lines cross, big cities grew up because tons of business happens there" },
+            { q: "How did windmills change West Texas farming?", a: "Wind spins blades to pump water up from deep underground for cows and crops - a game changer for dry ranching" },
+            { q: "Why did cotton prices drop in Texas?", a: "Other states started growing cotton, so prices fell. Farmers switched to growing less but better quality cotton on expensive prime land" },
+            { q: "What is a boll weevil?", a: "A bug from Mexico that lays eggs inside young cotton balls. The larvae eat the plant and destroy cotton crops" },
+            { q: "What was the goal of cattle drives?", a: "Get cattle to railroads in the middle of the U.S. so they could be shipped north to big cities where beef sold for way more money" },
+            { q: "Why did cattle trails move westward over time?", a: "As more people moved into South and Central Texas, the trails had to move westward to find open grazing land for herds" },
+            { q: "What does the Chisholm Trail connect?", a: "A major cattle trail running south to north, starting in South Texas and ending in Kansas railroad towns" },
+            { q: "What benefits did railroads bring?", a: "Faster travel, cheaper shipping, and new towns popped up along the lines. Bad side: put cowboys out of jobs" },
+            { q: "If a railroad town was skipped, what happened?", a: "The town could die because it lost the business from the railroad" },
+            { q: "What was the first area where Spanish ranches were set up?", a: "Near rivers - specifically the Guadalupe River, San Antonio River, and lower Rio Grande for water and grass" },
+            { q: "Why were wild longhorns so valuable?", a: "After the Civil War, millions of wild longhorns were running free in Texas, not worth much there, but super valuable up north where they were rare" },
+            { q: "What made the Drag position on a cattle drive so tough?", a: "Newbies worked the very back of the herd and had to eat tons of dust from thousands of cattle moving ahead of them" }
+        ];
+
+        // FIRST QUIZ - Original 10 questions
+        const quizSet1 = [
+            { q: "What did barbed wire make possible in West Texas?", opts: ["Tree farming", "Cheap fencing", "Water wells", "Cotton plantations"], ans: 1 },
+            { q: "Which direction did most cattle trails run?", opts: ["East to West", "West to East", "South to North", "North to South"], ans: 2 },
+            { q: "How much more was a cow worth in northern cities?", opts: ["$20 more", "$40 more", "$80 compared to almost nothing", "$100 more"], ans: 2 },
+            { q: "Who was the highest paid person on a cattle drive?", opts: ["Cookie", "Ramrod", "Trail Boss", "Wrangler"], ans: 2 },
+            { q: "What caused the Range Wars?", opts: ["Cattle disease", "Cowboys couldn't drive through fenced land", "Native Americans", "Lack of water"], ans: 1 },
+            { q: "What did Governor John Ireland's laws do?", opts: ["Banned cattle drives", "Made fence-cutting illegal & required gates every 3 miles", "Ended ranching", "Closed all trails"], ans: 1 },
+            { q: "What is Texas Fever?", opts: ["A hot wind", "Tick disease that killed cattle", "Cowboy tradition", "Cattle type"], ans: 1 },
+            { q: "When was the Big Die-Up?", opts: ["1870s", "1880s", "1886-87 blizzard", "1900s"], ans: 2 },
+            { q: "Which was the first major Texas railroad?", opts: ["Texas & Pacific (1881)", "Southern Pacific", "Union Pacific", "Great Northern"], ans: 0 },
+            { q: "What was the main purpose of windmills in West Texas?", opts: ["Grind grain", "Pump water from underground", "Grind cotton", "Power trains"], ans: 1 }
+        ];
+
+        // SECOND QUIZ - Completely new 10 questions for retake
+        const quizSet2 = [
+            { q: "Joseph Glidden invented barbed wire to solve what problem?", opts: ["Too many trees", "Lack of water", "No wooden fences possible in West Texas", "Cattle escaping"], ans: 2 },
+            { q: "What did cowboys do when angry about fenced land?", opts: ["Moved north", "Cut fences and fought back", "Gave up ranching", "Started farming"], ans: 1 },
+            { q: "How often did fence owners need to put gates?", opts: ["Every mile", "Every 2 miles", "Every 3 miles", "Every 5 miles"], ans: 2 },
+            { q: "Wild longhorns in Texas were called what?", opts: ["Mustangs", "Mavericks", "Broncos", "Steers"], ans: 1 },
+            { q: "The Goodnight-Loving Trail went to what kind of places?", opts: ["Cities", "Farms", "Soldier and miner camps", "Ocean ports"], ans: 2 },
+            { q: "Spanish cattle brands were known as?", opts: ["Simple marks", "Dog Irons or Quien Sabes", "Letter marks", "Number codes"], ans: 1 },
+            { q: "What happened to cattle during the Big Die-Up?", opts: ["They got sick", "They froze because fences trapped them", "They ran away", "They were sold off"], ans: 1 },
+            { q: "Why did the Panhandle remain isolated longer?", opts: ["No water", "Indian wars happening there", "Too far from trails", "No settlers"], ans: 1 },
+            { q: "Boll weevils came from where?", opts: ["Central America", "Mexico", "South America", "Africa"], ans: 1 },
+            { q: "What was the main job of Wranglers on a cattle drive?", opts: ["Cook food", "Lead the herd", "Take care of extra horses and strays", "Make deals"], ans: 2 }
+        ];
+
+        let cardIndex = 0;
+        let isFlipped = false;
+        let currentQuiz = quizSet1;
+        let answers = [];
+        let wrongAnswers = [];
+        let quizTaken = 0;
+
+        function showCard() {
+            const card = allCards[cardIndex];
+            document.getElementById('cardFront').textContent = card.q;
+            document.getElementById('cardBack').textContent = card.a;
+            document.getElementById('card').classList.remove('flipped');
+            isFlipped = false;
+            document.getElementById('progress').textContent = `Card ${cardIndex + 1} of ${allCards.length}`;
+        }
+
+        function flipCard() {
+            document.getElementById('card').classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function nextCard() {
+            cardIndex = (cardIndex + 1) % allCards.length;
+            showCard();
+        }
+
+        function prevCard() {
+            cardIndex = (cardIndex - 1 + allCards.length) % allCards.length;
+            showCard();
+        }
+
+        function shuffleCards() {
+            for (let i = allCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allCards[i], allCards[j]] = [allCards[j], allCards[i]];
+            }
+            cardIndex = 0;
+            showCard();
+        }
+
+        function startQuiz() {
+            // Alternate between quiz sets
+            quizTaken++;
+            if (quizTaken % 2 === 1) {
+                currentQuiz = quizSet1;
+            } else {
+                currentQuiz = quizSet2;
+            }
+            
+            answers = new Array(currentQuiz.length).fill(-1);
+            wrongAnswers = [];
+            document.getElementById('quizResults').style.display = 'none';
+            document.getElementById('quizContent').style.display = 'block';
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            let html = '';
+            currentQuiz.forEach((q, i) => {
+                html += `<div class="quiz-q">
+                    <h3>Q${i+1}: ${q.q}</h3>
+                    <div class="options">`;
+                q.opts.forEach((opt, j) => {
+                    html += `<div class="option" onclick="selectOption(${i}, ${j})" id="opt-${i}-${j}">${opt}</div>`;
+                });
+                html += `</div></div>`;
+            });
+            html += `<button class="btn btn-success" onclick="submitQuiz()">Submit Quiz</button>`;
+            document.getElementById('quizContent').innerHTML = html;
+        }
+
+        function selectOption(q, o) {
+            answers[q] = o;
+            document.querySelectorAll(`.quiz-q:nth-child(${q+1}) .option`).forEach(e => e.classList.remove('selected'));
+            document.getElementById(`opt-${q}-${o}`).classList.add('selected');
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            wrongAnswers = [];
+            currentQuiz.forEach((q, i) => {
+                if (answers[i] === q.ans) {
+                    score++;
+                } else if (answers[i] !== -1) {
+                    wrongAnswers.push({
+                        question: q.q,
+                        yourAnswer: q.opts[answers[i]],
+                        correctAnswer: q.opts[q.ans]
+                    });
+                }
+            });
+            const pct = Math.round((score / currentQuiz.length) * 100);
+            document.getElementById('quizContent').style.display = 'none';
+            
+            let resultsHtml = `
+                <div class="score-box">
+                    <h2>Quiz Complete!</h2>
+                    <div class="score">${score}/${currentQuiz.length}</div>
+                    <p>${pct}% Correct</p>
+                    ${pct >= 80 ? '<p style="color: #6b9d6f; font-weight: 600;">🎉 Excellent! Ready for test!</p>' : '<p>Keep studying!</p>'}
+            `;
+            
+            if (wrongAnswers.length > 0) {
+                resultsHtml += `
+                    <div style="margin-top: 30px; text-align: left;">
+                        <h3 style="color: #2d2623; margin-bottom: 15px;">❌ Questions You Missed (${wrongAnswers.length}):</h3>
+                `;
+                wrongAnswers.forEach((wrong, idx) => {
+                    resultsHtml += `
+                        <div style="background: #fff9f3; padding: 15px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #c44536;">
+                            <p style="font-weight: 600; margin-bottom: 8px;">${idx + 1}. ${wrong.question}</p>
+                            <p style="color: #c44536; margin-bottom: 5px;"><strong>Your answer:</strong> ${wrong.yourAnswer}</p>
+                            <p style="color: #6b9d6f;"><strong>✓ Correct answer:</strong> ${wrong.correctAnswer}</p>
+                        </div>
+                    `;
+                });
+                resultsHtml += `</div>`;
+            } else {
+                resultsHtml += `<p style="color: #6b9d6f; font-weight: 600; margin-top: 15px;">Perfect! You got them all right! 🌟</p>`;
+            }
+            
+            resultsHtml += `<button class="btn btn-primary" onclick="startQuiz()" style="margin-top: 20px;">📝 Retake with NEW Questions</button></div>`;
+            
+            document.getElementById('quizResults').innerHTML = resultsHtml;
+            document.getElementById('quizResults').style.display = 'block';
+        }
+
+        function showSection(sec) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            if (sec === 'map') {
+                document.getElementById('map-section').classList.add('active');
+                setTimeout(() => initMap(), 100);
+            } else if (sec === 'quiz') {
+                document.getElementById('quiz').classList.add('active');
+                startQuiz();
+            } else {
+                document.getElementById('flashcards').classList.add('active');
+            }
+            
+            event.target.classList.add('active');
+        }
+
+        // MAP INIT
+        let mapInitialized = false;
+
+        function initMap() {
+            if (mapInitialized) return;
+            mapInitialized = true;
+
+            const map = L.map('map').setView([31, -99], 6);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 13
+            }).addTo(map);
+
+            // Trails with labels
+            const trails = [
+                {name: 'Chisholm Trail', coords: [[26.2, -97.3], [27.1, -97.5], [28.5, -98.2], [29.4, -98.5], [30.3, -98.8], [31.5, -98.9], [32.5, -99.2], [33.7, -98.5]], label: [31, -98]},
+                {name: 'Goodnight-Loving Trail', coords: [[26.3, -97.2], [27.2, -97.5], [28.6, -98.3], [29.9, -99.2], [31.1, -100.3], [32.4, -101.5], [33.6, -102.3]], label: [30, -100]},
+                {name: 'Shawnee Trail', coords: [[27.9, -97.4], [28.9, -97.8], [30.1, -98.4], [31.3, -99.1], [32.8, -99.5], [34.1, -99.8]], label: [30.5, -98.5]}
+            ];
+            
+            trails.forEach((trail) => {
+                L.polyline(trail.coords, {color: '#8B4513', weight: 3, dashArray: '8,4'}).addTo(map);
+                L.marker(trail.label, {
+                    icon: L.divIcon({
+                        className: 'trail-label',
+                        html: `<div style="background: #8B4513; color: white; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; white-space: nowrap;">${trail.name}</div>`,
+                        iconSize: [150, 30]
+                    })
+                }).addTo(map);
+            });
+
+            // Rivers with labels
+            const rivers = [
+                {name: 'Guadalupe River', coords: [[28.7, -97.8], [29.3, -98.2], [30.1, -98.6], [30.9, -99.1]], label: [29.5, -98.4]},
+                {name: 'San Antonio River', coords: [[27.5, -97.2], [28.2, -97.5], [28.9, -98.1], [29.4, -98.5]], label: [28.5, -97.8]},
+                {name: 'Rio Grande', coords: [[26.0, -97.1], [26.5, -97.4], [27.1, -97.8], [27.8, -98.1], [28.4, -98.4], [29.1, -98.7], [29.8, -99.1]], label: [27.5, -97.5]}
+            ];
+            
+            rivers.forEach((river) => {
+                L.polyline(river.coords, {color: '#4169E1', weight: 3}).addTo(map);
+                L.marker(river.label, {
+                    icon: L.divIcon({
+                        className: 'river-label',
+                        html: `<div style="background: #4169E1; color: white; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; white-space: nowrap;">${river.name}</div>`,
+                        iconSize: [120, 30]
+                    })
+                }).addTo(map);
+            });
+
+            // Railroad with label
+            L.polyline([[29.43, -98.49], [30.5, -100.5], [31.5, -102.5], [31.77, -106.42]], 
+                {color: '#c44536', weight: 4}).addTo(map);
+            L.marker([30.5, -101.5], {
+                icon: L.divIcon({
+                    className: 'railroad-label',
+                    html: `<div style="background: #c44536; color: white; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; white-space: nowrap;">Texas & Pacific (1881)</div>`,
+                    iconSize: [140, 30]
+                })
+            }).addTo(map);
+
+            // Towns with labels
+            const towns = [
+                {name: 'San Antonio', coords: [29.43, -98.49], desc: 'Railroad start'},
+                {name: 'El Paso', coords: [31.77, -106.42], desc: 'Railroad end'},
+                {name: 'South Texas', coords: [26.2, -97.2], desc: 'Trail origin'},
+                {name: 'Kansas Border', coords: [35.5, -97.5], desc: 'Trail end'},
+                {name: 'Panhandle', coords: [35.5, -101.5], desc: 'Last railroads'},
+                {name: 'West Texas', coords: [31.5, -103.0], desc: 'Ranching region'}
+            ];
+
+            towns.forEach(town => {
+                L.circleMarker(town.coords, {
+                    radius: 8,
+                    fillColor: '#2b9d34',
+                    color: '#fff',
+                    weight: 2,
+                    fillOpacity: 0.9
+                }).addTo(map);
+                L.marker(town.coords, {
+                    icon: L.divIcon({
+                        className: 'town-label',
+                        html: `<div style="background: rgba(43, 157, 52, 0.9); color: white; padding: 6px 10px; border-radius: 4px; font-weight: 600; font-size: 11px; white-space: nowrap; margin-left: 15px;">${town.name}</div>`,
+                        iconSize: [120, 30]
+                    })
+                }).addTo(map);
+            });
+
+            // Ranches with labels
+            const ranches = [
+                {coords: [29.1, -98.5], name: 'San Antonio Ranches'},
+                {coords: [27.8, -97.5], name: 'South Texas Ranches'},
+                {coords: [26.2, -97.2], name: 'Rio Grande Ranches'}
+            ];
+            ranches.forEach(ranch => {
+                L.circleMarker(ranch.coords, {
+                    radius: 6,
+                    fillColor: '#d4a574',
+                    color: '#fff',
+                    weight: 2,
+                    fillOpacity: 0.8
+                }).addTo(map);
+                L.marker(ranch.coords, {
+                    icon: L.divIcon({
+                        className: 'ranch-label',
+                        html: `<div style="background: rgba(212, 165, 116, 0.9); color: white; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 10px; white-space: nowrap; margin-left: 12px;">${ranch.name}</div>`,
+                        iconSize: [130, 25]
+                    })
+                }).addTo(map);
+            });
+        }
+
+        // Initialize
+        showCard();
+    </script>
+</body>
+</html>
